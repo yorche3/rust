@@ -129,11 +129,17 @@ fn run_copy_cases(name: &str, sort: fn(Option<&[i32]>) -> Option<Vec<i32>>) {
                 standard_input, input,
                 "{name} should not modify the input in case {case}"
             );
-            assert_ne!(
-                input.as_ptr(),
-                out.as_ptr(),
-                "{name} should return a new container in case {case}"
-            );
+            // Un `Vec` vacío no asigna memoria: todos comparten el puntero
+            // colgante `align_of::<i32>()` (0x4), así que la identidad física
+            // del contenedor vacío no es observable y la especificación admite
+            // compartir los valores vacíos.
+            if !input.is_empty() {
+                assert_ne!(
+                    input.as_ptr(),
+                    out.as_ptr(),
+                    "{name} should return a new container in case {case}"
+                );
+            }
         }
     }
 }
