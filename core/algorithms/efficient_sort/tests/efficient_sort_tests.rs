@@ -74,18 +74,21 @@ fn sort_cases() -> Vec<SortCase> {
     ]
 }
 
-fn in_place_sorts() -> Vec<(&'static str, fn(Option<&mut [i32]>) -> Option<&mut [i32]>)> {
+type InPlaceSort = fn(Option<&mut [i32]>) -> Option<&mut [i32]>;
+type CopySort = fn(Option<&[i32]>) -> Option<Vec<i32>>;
+
+fn in_place_sorts() -> Vec<(&'static str, InPlaceSort)> {
     vec![("quick_sort", quick_sort), ("heap_sort", heap_sort)]
 }
 
-fn copy_sorts() -> Vec<(&'static str, fn(Option<&[i32]>) -> Option<Vec<i32>>)> {
+fn copy_sorts() -> Vec<(&'static str, CopySort)> {
     vec![
         ("merge_sort", merge_sort),
         ("red_black_tree_sort", red_black_tree_sort),
     ]
 }
 
-fn run_in_place_cases(name: &str, sort: fn(Option<&mut [i32]>) -> Option<&mut [i32]>) {
+fn run_in_place_cases(name: &str, sort: InPlaceSort) {
     for (case, pairs) in sort_cases() {
         for (standard_input, standard_output) in pairs {
             let mut input = standard_input.clone();
@@ -116,7 +119,7 @@ fn run_in_place_cases(name: &str, sort: fn(Option<&mut [i32]>) -> Option<&mut [i
     }
 }
 
-fn run_copy_cases(name: &str, sort: fn(Option<&[i32]>) -> Option<Vec<i32>>) {
+fn run_copy_cases(name: &str, sort: CopySort) {
     for (case, pairs) in sort_cases() {
         for (standard_input, standard_output) in pairs {
             let input = standard_input.clone();
