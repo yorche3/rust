@@ -1,33 +1,19 @@
 // efficient_sort — Quick, Merge, Heap y árbol rojo-negro LLRB 2-3.
 //
-// Especificación: docs/core/algorithms/08_Efficient_Sort.md
-// Guía por familias: docs/implementations/08_Efficient_Sort.md
-//
-// Contrato: las cuatro operaciones reciben `Option<&[i32]>` (o
-// `Option<&mut [i32]>`) y devuelven la secuencia en orden ascendente
-// conservando todas las repeticiones. `None` es la entrada ausente y devuelve
-// `None`; la entrada vacía es una salida presente, distinta de la ausencia. No
-// se invoca `sort`/`sort_by` ni otra rutina de ordenamiento de la biblioteca
-// estándar y no hay pánicos de validación.
-//
-// Propiedad y mutación (V1 sistemas, familia F4):
-//   `quick_sort` y `heap_sort` ordenan in-place sobre el slice recibido y
-//   devuelven ese mismo slice; `merge_sort` y `red_black_tree_sort` devuelven un
-//   `Vec` nuevo y no modifican la entrada.
-//
-// Superficie de prueba (Vía B): `heap_build`, `sift_down` y los `rb_*` son las
-// ayudas mínimas de paso e inspección de solo lectura que la especificación
-// autoriza cuando las pruebas viven en una unidad separada (`tests/`).
+// El contrato, la propiedad de la salida y las cotas están en el README. Lo
+// propio de Rust que el código no dice por sí mismo: `None` es la ausencia, el
+// dominio es `i32` y las rotaciones del LLRB reconstruyen enlaces en lugar de
+// mutar el padre.
 
-/// Color del enlace que une un nodo con su padre (LLRB).
+// Color del enlace que une un nodo con su padre (LLRB).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Color {
     Red,
     Black,
 }
 
-/// Nodo propio del módulo: clave, multiplicidad positiva de la clave, color del
-/// enlace entrante y los dos hijos. LLRB no necesita enlaces al padre.
+// Nodo propio del módulo: clave, multiplicidad positiva de la clave, color del
+// enlace entrante y los dos hijos. LLRB no necesita enlaces al padre.
 pub struct RedBlackNode {
     key: i32,
     count: usize,
@@ -48,20 +34,20 @@ impl RedBlackNode {
     }
 }
 
-/// Árbol LLRB 2-3 que usa `red_black_tree_sort`: raíz opcional y nada más. Es
-/// una estructura interna; la API pública de dominio son las cuatro funciones
-/// de ordenamiento.
+// Árbol LLRB 2-3 que usa `red_black_tree_sort`: raíz opcional y nada más. Es
+// una estructura interna; la API pública de dominio son las cuatro funciones
+// de ordenamiento.
 pub struct RedBlackTree {
     root: Option<Box<RedBlackNode>>,
 }
 
 // --- Quick Sort ------------------------------------------------------------
 
-/// Quick Sort in-place (Hoare, pivote en el índice central).
-///
-/// `None` → `None`; en cualquier otro caso devuelve `Some` con el **mismo**
-/// slice ya ordenado. El pivote se elige de nuevo en cada subproblema y la
-/// recursión solo baja por la partición menor: la pila queda en $O(\log n)$.
+// Quick Sort in-place (Hoare, pivote en el índice central).
+// 
+// `None` → `None`; en cualquier otro caso devuelve `Some` con el **mismo**
+// slice ya ordenado. El pivote se elige de nuevo en cada subproblema y la
+// recursión solo baja por la partición menor: la pila queda en $O(\log n)$.
 pub fn quick_sort(arr: Option<&mut [i32]>) -> Option<&mut [i32]> {
     let arr = arr?;
     if arr.len() > 1 {
@@ -113,11 +99,11 @@ fn partition(arr: &mut [i32], low: usize, high: usize) -> usize {
 
 // --- Merge Sort ------------------------------------------------------------
 
-/// Merge Sort top-down y estable.
-///
-/// `None` → `None`; en cualquier otro caso devuelve un `Vec` **nuevo** con los
-/// valores ordenados sin tocar la entrada, también para 0 y 1 elemento.
-/// $O(n \log n)$ en todos los casos y $O(n)$ de memoria auxiliar.
+// Merge Sort top-down y estable.
+// 
+// `None` → `None`; en cualquier otro caso devuelve un `Vec` **nuevo** con los
+// valores ordenados sin tocar la entrada, también para 0 y 1 elemento.
+// $O(n \log n)$ en todos los casos y $O(n)$ de memoria auxiliar.
 pub fn merge_sort(arr: Option<&[i32]>) -> Option<Vec<i32>> {
     arr.map(merge_sort_slice)
 }
@@ -154,10 +140,10 @@ fn merge(left: &[i32], right: &[i32]) -> Vec<i32> {
 
 // --- Heap Sort -------------------------------------------------------------
 
-/// Heap Sort con max-heap plano sobre el propio slice.
-///
-/// `None` → `None`; en cualquier otro caso devuelve `Some` con el **mismo**
-/// slice ordenado. $O(n \log n)$ peor y $O(1)$ de memoria auxiliar.
+// Heap Sort con max-heap plano sobre el propio slice.
+// 
+// `None` → `None`; en cualquier otro caso devuelve `Some` con el **mismo**
+// slice ordenado. $O(n \log n)$ peor y $O(1)$ de memoria auxiliar.
 pub fn heap_sort(arr: Option<&mut [i32]>) -> Option<&mut [i32]> {
     let arr = arr?;
     let n = arr.len();
@@ -173,8 +159,8 @@ pub fn heap_sort(arr: Option<&mut [i32]>) -> Option<&mut [i32]> {
     Some(arr)
 }
 
-/// Construcción bottom-up del max-heap plano sobre `arr`: $O(n)$. Devuelve el
-/// mismo array reordenado; un slice vacío se deja intacto.
+// Construcción bottom-up del max-heap plano sobre `arr`: $O(n)$. Devuelve el
+// mismo array reordenado; un slice vacío se deja intacto.
 pub fn heap_build(arr: &mut [i32]) {
     let n = arr.len();
     let mut i = n / 2;
@@ -184,11 +170,11 @@ pub fn heap_build(arr: &mut [i32]) {
     }
 }
 
-/// Restaura el max-heap sobre el prefijo `arr[..n]` descendiendo desde `root`.
-///
-/// Precondición: `root < n <= arr.len()`. Si no se cumple devuelve `None` sin
-/// mutar el array; `heap_build` y `heap_sort` solo la llaman con límites
-/// válidos. Coste $O(\log n)$ e iterativo (sin pila).
+// Restaura el max-heap sobre el prefijo `arr[..n]` descendiendo desde `root`.
+// 
+// Precondición: `root < n <= arr.len()`. Si no se cumple devuelve `None` sin
+// mutar el array; `heap_build` y `heap_sort` solo la llaman con límites
+// válidos. Coste $O(\log n)$ e iterativo (sin pila).
 pub fn sift_down(arr: &mut [i32], n: usize, root: usize) -> Option<&mut [i32]> {
     if n > arr.len() || root >= n {
         return None;
@@ -216,12 +202,12 @@ pub fn sift_down(arr: &mut [i32], n: usize, root: usize) -> Option<&mut [i32]> {
 
 // --- Árbol rojo-negro LLRB (2-3) -------------------------------------------
 
-/// Ordena insertando cada valor en un LLRB 2-3 con contador y emitiendo las
-/// claves in-order.
-///
-/// `None` → `None`; en cualquier otro caso devuelve un `Vec` **nuevo** (también
-/// para 0 y 1 elemento) y no toca la entrada. Construir cuesta
-/// $O(n \log(d + 1))$ con `d` claves distintas y emitir $\Theta(n)$.
+// Ordena insertando cada valor en un LLRB 2-3 con contador y emitiendo las
+// claves in-order.
+// 
+// `None` → `None`; en cualquier otro caso devuelve un `Vec` **nuevo** (también
+// para 0 y 1 elemento) y no toca la entrada. Construir cuesta
+// $O(n \log(d + 1))$ con `d` claves distintas y emitir $\Theta(n)$.
 pub fn red_black_tree_sort(arr: Option<&[i32]>) -> Option<Vec<i32>> {
     let arr = arr?;
     let mut tree = rb_empty();
@@ -231,13 +217,13 @@ pub fn red_black_tree_sort(arr: Option<&[i32]>) -> Option<Vec<i32>> {
     Some(rb_to_sequence(&tree))
 }
 
-/// Árbol vacío (raíz ausente): punto de partida de la superficie de prueba.
+// Árbol vacío (raíz ausente): punto de partida de la superficie de prueba.
 pub fn rb_empty() -> RedBlackTree {
     RedBlackTree { root: None }
 }
 
-/// Inserción completa: inserta `value`, repara el camino y pinta la raíz de
-/// negro. Una clave repetida solo incrementa su contador.
+// Inserción completa: inserta `value`, repara el camino y pinta la raíz de
+// negro. Una clave repetida solo incrementa su contador.
 pub fn rb_insert(tree: &mut RedBlackTree, value: i32) {
     tree.root = llrb_insert(tree.root.take(), value);
     if let Some(root) = tree.root.as_deref_mut() {
@@ -245,39 +231,39 @@ pub fn rb_insert(tree: &mut RedBlackTree, value: i32) {
     }
 }
 
-/// Recorrido in-order: emite cada clave tantas veces como se insertó. $O(n)$.
+// Recorrido in-order: emite cada clave tantas veces como se insertó. $O(n)$.
 pub fn rb_to_sequence(tree: &RedBlackTree) -> Vec<i32> {
     let mut result = Vec::new();
     append_in_order(tree.root.as_deref(), &mut result);
     result
 }
 
-/// Inspector de solo lectura: raíz del árbol, o `None` si está vacío.
+// Inspector de solo lectura: raíz del árbol, o `None` si está vacío.
 pub fn rb_root(tree: &RedBlackTree) -> Option<&RedBlackNode> {
     tree.root.as_deref()
 }
 
-/// Inspector de solo lectura: clave del nodo.
+// Inspector de solo lectura: clave del nodo.
 pub fn rb_key(node: &RedBlackNode) -> i32 {
     node.key
 }
 
-/// Inspector de solo lectura: multiplicidad de la clave.
+// Inspector de solo lectura: multiplicidad de la clave.
 pub fn rb_count(node: &RedBlackNode) -> usize {
     node.count
 }
 
-/// Inspector de solo lectura: `true` si el enlace que llega al nodo es rojo.
+// Inspector de solo lectura: `true` si el enlace que llega al nodo es rojo.
 pub fn rb_is_red(node: &RedBlackNode) -> bool {
     node.color == Color::Red
 }
 
-/// Inspector de solo lectura: hijo izquierdo, o `None` en una hoja.
+// Inspector de solo lectura: hijo izquierdo, o `None` en una hoja.
 pub fn rb_left(node: &RedBlackNode) -> Option<&RedBlackNode> {
     node.left.as_deref()
 }
 
-/// Inspector de solo lectura: hijo derecho, o `None` en una hoja.
+// Inspector de solo lectura: hijo derecho, o `None` en una hoja.
 pub fn rb_right(node: &RedBlackNode) -> Option<&RedBlackNode> {
     node.right.as_deref()
 }
